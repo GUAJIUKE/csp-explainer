@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSP · 实验台 — 真实数据玩</title>
+<style>
+/* ============================================================
+   CSP · 极简高级风主题
+   朦胧黑白灰底 + 红蓝细线。宽松排版，去塑料感。
+   ============================================================ */
+:root{
+  --paper:#f4f3ef;        /* 暖白纸面 */
+  --paper-2:#efece4;      /* 略深的纸面，用于面板 */
+  --paper-3:#e9e5dc;      /* 浅灰分隔 */
+  --ink:#1c1b18;          /* 近黑正文 */
+  --ink-2:#56524b;        /* 次级文字 */
+  --ink-3:#8f8a80;        /* 弱化文字 */
+  --line:#e4dfd7;         /* 发丝线 */
+  --line-2:#d4cec3;       /* 略重发丝线 */
+  --red:#b8392b;          /* 朱红（类别2 / 右手） */
+  --red-soft:rgba(184,57,43,.10);
+  --blue:#2f5d86;         /* 墨蓝（类别1 / 左手） */
+  --blue-soft:rgba(47,93,134,.10);
+  --c1:#2f5d86;           /* 类1 = 蓝 */
+  --c2:#b8392b;           /* 类2 = 红 */
+  --dim:#8f8a80;
+  --txt:#1c1b18;
+
+  --serif:'Songti SC','STSong','Noto Serif SC',Georgia,'Times New Roman',serif;
+  --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei','Helvetica Neue','Segoe UI',Arial,sans-serif;
+  --mono:'SFMono-Regular','JetBrains Mono',Menlo,Consolas,'Courier New',monospace;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  color:var(--ink);
+  background:var(--paper);
+  font-size:16.5px;
+  line-height:1.95;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  position:relative;
+}
+/* 朦胧的红蓝雾光 */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(58vw 58vw at 10% 4%, rgba(184,57,43,.045), transparent 62%),
+    radial-gradient(54vw 54vw at 92% 96%, rgba(47,93,134,.055), transparent 62%);
+}
+::selection{background:var(--red-soft)}
+
+/* ---------- 顶栏 ---------- */
+.site-header{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 7vw;
+  background:rgba(244,243,239,.82);
+  backdrop-filter:saturate(120%) blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.wordmark{
+  font-family:var(--serif);font-size:18px;letter-spacing:.04em;color:var(--ink);
+  text-decoration:none;display:flex;align-items:baseline;gap:.5em;
+}
+.wordmark .dot{width:7px;height:7px;border-radius:50%;display:inline-block;
+  background:var(--red);box-shadow:7px 0 0 var(--blue);margin-right:.55em}
+.nav{display:flex;gap:1.6em;align-items:center}
+.nav a{
+  font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-3);text-decoration:none;padding-bottom:3px;
+  border-bottom:1px solid transparent;transition:.2s;
+}
+.nav a:hover{color:var(--ink)}
+.nav a.active{color:var(--ink);border-bottom-color:var(--red)}
+
+/* ---------- 容器 ---------- */
+.wrap{max-width:880px;margin:0 auto;padding:0 7vw}
+.prose{max-width:720px}
+
+/* ---------- 段落与标题 ---------- */
+.kicker{
+  font-size:12px;letter-spacing:.28em;text-transform:uppercase;
+  color:var(--red);font-weight:600;margin-bottom:1.1em;display:block;
+}
+.kicker.blue{color:var(--blue)}
+.lead{font-size:19px;line-height:1.8;color:var(--ink-2);max-width:720px}
+p{margin:1.1em 0;color:var(--ink-2)}
+strong,b{color:var(--ink);font-weight:600}
+em{font-style:italic;color:var(--ink)}
+
+h1{
+  font-family:var(--serif);font-weight:600;font-size:clamp(34px,5vw,52px);
+  line-height:1.15;letter-spacing:.01em;color:var(--ink);
+}
+h2{
+  font-family:var(--serif);font-weight:600;font-size:clamp(24px,3vw,30px);
+  line-height:1.3;color:var(--ink);margin-top:1.4em;
+  display:flex;align-items:baseline;gap:.7em;
+}
+h2 .num{
+  font-family:var(--mono);font-size:14px;font-weight:500;color:var(--red);
+  letter-spacing:.05em;flex:none;
+}
+h3{
+  font-family:var(--serif);font-weight:600;font-size:20px;color:var(--ink);
+  margin-top:2.4em;line-height:1.4;
+}
+h4{font-family:var(--sans);font-size:15px;letter-spacing:.04em;color:var(--ink-2);font-weight:600}
+
+/* 分隔细线（红/蓝） */
+.rule{height:1px;border:0;background:var(--line);margin:4rem 0}
+.rule.red{height:2px;background:linear-gradient(90deg,var(--red),transparent)}
+.rule.blue{height:2px;background:linear-gradient(90deg,var(--blue),transparent)}
+
+/* ---------- 块级元素 ---------- */
+.section{padding:4.5rem 0}
+.section + .section{border-top:1px solid var(--line)}
+
+.panel{
+  border:1px solid var(--line-2);border-radius:3px;background:var(--paper-2);
+  padding:2rem 2rem;margin:2.2rem 0;
+}
+.panel.soft{background:transparent;border-style:dashed}
+
+.note{
+  border-left:2px solid var(--red);padding:.4em 0 .4em 1.2em;margin:1.8rem 0;
+  color:var(--ink-2);font-size:15.5px;background:var(--red-soft);
+}
+.note.blue{border-left-color:var(--blue);background:var(--blue-soft)}
+.callout{
+  border:1px solid var(--line-2);border-radius:3px;padding:1.4rem 1.6rem;margin:2rem 0;
+  background:var(--paper-2);display:flex;gap:1em;align-items:flex-start;
+}
+.callout .ic{color:var(--red);font-size:18px;line-height:1.6;flex:none}
+.cap{font-size:13.5px;color:var(--ink-3);margin-top:.8em;line-height:1.7}
+.cap.ctr{text-align:center}
+
+/* 标签 */
+.tag{display:inline-block;font-size:12px;letter-spacing:.06em;padding:.1em .6em;border-radius:2px;
+  border:1px solid var(--line-2);color:var(--ink-2)}
+.tag1{color:#fff;background:var(--blue);border-color:var(--blue)}
+.tag2{color:#fff;background:var(--red);border-color:var(--red)}
+
+/* ---------- 按钮 ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:.5em;
+  font-family:var(--sans);font-size:14px;letter-spacing:.04em;
+  padding:.7em 1.4em;border:1px solid var(--ink);border-radius:2px;
+  color:var(--ink);background:transparent;text-decoration:none;cursor:pointer;
+  transition:.2s;
+}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn.ghost{border-color:var(--line-2);color:var(--ink-2)}
+.btn.ghost:hover{background:var(--paper-3);color:var(--ink);border-color:var(--ink-2)}
+.btn.red{border-color:var(--red);color:var(--red)}
+.btn.red:hover{background:var(--red);color:#fff}
+
+/* 分段控件 */
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:2px;overflow:hidden}
+.seg button{
+  font-family:var(--sans);font-size:13px;border:0;background:transparent;color:var(--ink-2);
+  padding:.5em 1em;cursor:pointer;border-right:1px solid var(--line-2);transition:.15s;
+}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--paper-3)}
+.seg button.on{background:var(--ink);color:var(--paper)}
+
+/* ---------- 图表网格 ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:2rem 0}
+.grid2 .cell h4{margin-bottom:.6em;text-align:center;color:var(--ink-3);font-weight:500;letter-spacing:.08em}
+canvas{display:block;width:100%;height:auto}
+.chartbox{border:1px solid var(--line);border-radius:3px;background:var(--paper-2);padding:1rem}
+
+/* 协方差 DOM 网格 */
+.heatgrid{display:grid;gap:2px;margin:.5rem auto;max-width:300px}
+.heatgrid .lbl{font-family:var(--mono);font-size:12px;color:var(--ink-3);display:flex;align-items:center;justify-content:center}
+.heatgrid .hcell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:12px;border-radius:1px}
+.heatinfo{font-size:13.5px;color:var(--ink-2);min-height:2.6em;margin-top:.8em;text-align:center;
+  border-top:1px dashed var(--line-2);padding-top:.8em}
+
+/* ---------- 表格 ---------- */
+table{width:100%;border-collapse:collapse;margin:1.6rem 0;font-size:14.5px}
+thead th{text-align:left;font-weight:600;color:var(--ink-3);font-size:12px;letter-spacing:.1em;
+  text-transform:uppercase;border-bottom:1px solid var(--ink);padding:.6em .8em}
+tbody td{padding:.7em .8em;border-bottom:1px solid var(--line);color:var(--ink-2)}
+tbody td.l{color:var(--ink)}
+.lambda-bar{position:relative;height:4px;background:var(--paper-3);border-radius:2px;width:120px}
+.lambda-bar .dot{position:absolute;top:-3px;width:10px;height:10px;border-radius:50%;
+  background:var(--ink);transform:translateX(-50%)}
+.lambda-bar .dot.c1{background:var(--blue)}
+.lambda-bar .dot.c2{background:var(--red)}
+
+/* ---------- 学习路径卡 ---------- */
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1.2rem;margin:2.5rem 0}
+.path{
+  border:1px solid var(--line-2);border-radius:3px;padding:1.4rem 1.3rem;background:var(--paper-2);
+  text-decoration:none;color:inherit;transition:.2s;display:block;
+}
+.path:hover{border-color:var(--ink-2);transform:translateY(-2px)}
+.path .pn{font-family:var(--mono);font-size:12px;color:var(--red);letter-spacing:.08em}
+.path .pt{font-family:var(--serif);font-size:18px;color:var(--ink);margin:.5em 0 .3em}
+.path .pd{font-size:13.5px;color:var(--ink-3);line-height:1.6}
+
+/* ---------- 滑块 ---------- */
+.slider-row{display:flex;align-items:center;gap:1.2em;margin:1.4em 0}
+.slider-row label{font-family:var(--mono);font-size:13px;color:var(--ink-2);width:5.5em;flex:none}
+.slider-row output{font-family:var(--mono);font-size:14px;color:var(--ink);width:3.2em;text-align:right;flex:none}
+input[type=range]{ -webkit-appearance:none;appearance:none;flex:1;height:2px;background:var(--line-2);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--paper);border:2px solid var(--ink);cursor:pointer;transition:.15s}
+input[type=range]::-webkit-slider-thumb:hover{border-color:var(--red);background:var(--red-soft)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);cursor:pointer}
+
+/* ---------- 公式 ---------- */
+.eq{font-size:17px;color:var(--ink);overflow-x:auto;padding:.6em 0;margin:1.2em 0}
+.katex{color:var(--ink)}
+
+/* ---------- 代码 ---------- */
+.code-tabs{display:flex;gap:.4rem;margin:1.5rem 0 0;flex-wrap:wrap}
+.code-tabs button{
+  font-family:var(--mono);font-size:12.5px;border:1px solid var(--line-2);background:transparent;
+  color:var(--ink-2);padding:.45em 1em;border-radius:2px;cursor:pointer;transition:.15s;
+}
+.code-tabs button:hover{background:var(--paper-3)}
+.code-tabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+pre[class*=language-]{background:var(--paper-2)!important;border:1px solid var(--line-2);border-radius:3px;
+  padding:1.4rem 1.5rem!important;font-size:13px;line-height:1.7;overflow:auto;margin-top:1rem}
+code[class*=language-]{font-family:var(--mono)!important;color:var(--ink)}
+
+/* ---------- 英雄区 ---------- */
+.hero{padding:7rem 0 4rem}
+.hero .kicker{margin-bottom:1.4em}
+.hero p.lead{margin-top:1.6em}
+.hero .meta{margin-top:2.5rem;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+
+/* 步骤条 */
+.steps{display:flex;flex-wrap:wrap;gap:.6rem;margin:2rem 0}
+.step{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);border:1px solid var(--line-2);
+  border-radius:2px;padding:.5em .9em;cursor:pointer;transition:.15s}
+.step .n{color:var(--red);margin-right:.4em}
+.step.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.step.active .n{color:var(--paper)}
+.stagebox{border:1px solid var(--line-2);border-radius:3px;background:var(--paper-2);padding:1.6rem;margin:1.5rem 0}
+.stagebox h4{font-family:var(--mono);font-size:13px;letter-spacing:.1em;color:var(--red)}
+.stagebox p{font-size:14.5px;color:var(--ink-2);margin:.8em 0 0}
+.btnrow{display:flex;gap:.8rem;margin:1.5rem 0;flex-wrap:wrap}
+
+/* 指标卡 */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin:2rem 0}
+.metric{border:1px solid var(--line-2);border-radius:3px;padding:1.3rem 1.2rem;background:var(--paper-2);text-align:center}
+.metric .mv{font-family:var(--serif);font-size:30px;color:var(--ink);line-height:1.1}
+.metric .ml{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-top:.6em}
+
+/* ---------- 页脚 ---------- */
+.site-footer{border-top:1px solid var(--line);margin-top:5rem;padding:3rem 7vw;
+  font-size:13px;color:var(--ink-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.site-footer a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-2)}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:760px){
+  body{font-size:16px}
+  .site-header{padding:14px 5vw;flex-wrap:wrap;gap:.6rem}
+  .nav{gap:1em;font-size:11px}
+  .wrap{padding:0 5vw}
+  .grid2{grid-template-columns:1fr;gap:1.4rem}
+  .metrics{grid-template-columns:1fr}
+  .hero{padding:4rem 0 3rem}
+}
+
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="wordmark" href="index.html"><span class="dot"></span>CSP · 共空间模式</a>
+  <nav class="nav">
+    <a href="index.html">概览</a>
+    <a href="intuition.html">直觉</a>
+    <a href="handcalc.html">手算</a>
+    <a href="theory.html">原理</a>
+    <a href="lab.html" class="active">实验台</a>
+  </nav>
+</header>
+
+<main>
+  <section class="wrap section">
+    <span class="kicker">04 · 实验台</span>
+    <h2><span class="num">04</span> 用真实算出来的数据玩</h2>
+    <p class="lead">下面所有图都由浏览器实时运行 CSP（Jacobi 特征分解 + 白化）生成。调参数，看分类效果怎么变。</p>
+
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;gap:2rem;align-items:flex-end">
+        <div>
+          <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:.6em">通道数 C</div>
+          <div class="seg" id="segCh">
+            <button data-v="4">4</button><button data-v="6">6</button><button data-v="8" class="on">8</button><button data-v="12">12</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:.6em">滤波器对数 m</div>
+          <div class="seg" id="segM">
+            <button data-v="1">1</button><button data-v="2" class="on">2</button><button data-v="3">3</button>
+          </div>
+        </div>
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:.6em">噪声水平 <span id="vNoise" style="font-family:var(--mono);color:var(--ink)">0.45</span></div>
+          <input type="range" id="rngNoise" min="0" max="1" step="0.01" value="0.45">
+        </div>
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:.6em">每类试次数 <span id="vTrials" style="font-family:var(--mono);color:var(--ink)">40</span></div>
+          <input type="range" id="rngTrials" min="20" max="80" step="1" value="40">
+        </div>
+        <button class="btn red" id="regenBtn">↻ 重新生成</button>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><div class="mv" id="mAcc">—</div><div class="ml">留一验证准确率</div></div>
+      <div class="metric"><div class="mv" id="mSep">—</div><div class="ml">Fisher 可分性</div></div>
+      <div class="metric"><div class="mv" id="mEig">—</div><div class="ml">λ 首 / 末</div></div>
+    </div>
+
+    <div class="note">提示：把<b>噪声调低、通道调到 12</b>，看特征值向两端集中、准确率拉满；反过来噪声拉满，两类散点逐渐重叠——直观体现 CSP 判别力对信噪比的依赖。</div>
+  </section>
+
+  <hr class="rule red">
+
+  <section class="wrap section">
+    <span class="kicker blue">结果图</span>
+    <h2><span class="num">04</span> 六个视角</h2>
+    <div class="grid2">
+      <div class="cell">
+        <h4>滤波前 · 单试次原始信号</h4>
+        <div class="chartbox"><canvas id="rawCanvas" height="200"></canvas></div>
+      </div>
+      <div class="cell">
+        <h4>滤波后 · CSP 虚拟通道</h4>
+        <div class="chartbox"><canvas id="filtCanvas" height="200"></canvas></div>
+      </div>
+      <div class="cell">
+        <h4 style="color:var(--blue)">类1 协方差结构</h4>
+        <div class="chartbox"><canvas id="cov1Canvas" height="220"></canvas></div>
+      </div>
+      <div class="cell">
+        <h4 style="color:var(--red)">类2 协方差结构</h4>
+        <div class="chartbox"><canvas id="cov2Canvas" height="220"></canvas></div>
+      </div>
+      <div class="cell">
+        <h4>特征值排序（选中的两端）</h4>
+        <div class="chartbox"><canvas id="eigCanvas" height="220"></canvas></div>
+      </div>
+      <div class="cell">
+        <h4>特征分布 + LDA 边界</h4>
+        <div class="chartbox"><canvas id="scatterCanvas" height="220"></canvas></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="cell">
+        <h4 style="color:var(--blue)">偏类1 滤波器拓扑</h4>
+        <div class="chartbox"><canvas id="topo1Canvas" height="220"></canvas></div>
+      </div>
+      <div class="cell">
+        <h4 style="color:var(--red)">偏类2 滤波器拓扑</h4>
+        <div class="chartbox"><canvas id="topo2Canvas" height="220"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="wrap section">
+    <span class="kicker">Python 实现</span>
+    <h2><span class="num">04</span> 完整代码</h2>
+    <p>三种写法，点击切换。可一键复制。</p>
+    <div class="code-tabs">
+      <button data-tab="numpy" class="on">NumPy 手写</button>
+      <button data-tab="mne">MNE-Python 实战</button>
+      <button data-tab="feat">特征 + LDA 分类</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.5rem">
+      <span id="codeFn" style="font-family:var(--mono);font-size:13px;color:var(--ink-3)">csp_numpy.py</span>
+      <button class="btn ghost" id="copyBtn" style="padding:.4em 1em">复制代码</button>
+    </div>
+    <pre><code id="codeBlock" class="language-python"></code></pre>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <span>CSP 共空间模式 · 实验台</span>
+  <span><a href="theory.html">原理</a> · <a href="handcalc.html">手算</a></span>
+</footer>
+
+<script>
+/* ============================================================
+   CSP · 共享数学核心（全部经 Node 验证）
+   被 intuition / handcalc / theory / lab 页面复用。
+   ============================================================ */
+(function(){
+'use strict';
+
+/* ---------- 随机数与高斯 ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let RNG=mulberry32(20260723);
+function gauss(){let u=0,v=0;while(u===0)u=RNG();while(v===0)v=RNG();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+/* ---------- 矩阵工具 ---------- */
+const M={
+  zeros:(r,c)=>Array.from({length:r},()=>new Float64Array(c)),
+  eye:(n)=>{let A=M.zeros(n,n);for(let i=0;i<n;i++)A[i][i]=1;return A;},
+  mul:(A,B)=>{let r=A.length,k=B.length,c=B[0].length,C=M.zeros(r,c);
+    for(let i=0;i<r;i++)for(let p=0;p<k;p++){let a=A[i][p];if(a===0)continue;for(let j=0;j<c;j++)C[i][j]+=a*B[p][j];}return C;},
+  T:(A)=>{let r=A.length,c=A[0].length,B=M.zeros(c,r);for(let i=0;i<r;i++)for(let j=0;j<c;j++)B[j][i]=A[i][j];return B;},
+  add:(A,B)=>A.map((row,i)=>row.map((v,j)=>v+B[i][j])),
+  scale:(A,s)=>A.map(row=>row.map(v=>v*s)),
+  clone:(A)=>A.map(r=>Float64Array.from(r))
+};
+
+/* ---------- Jacobi 对称特征分解 ---------- */
+function jacobiEigen(Ain,maxIter=400){
+  let n=Ain.length,A=M.clone(Ain),V=M.eye(n);
+  for(let iter=0;iter<maxIter;iter++){
+    let p=0,q=1,off=0;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if(Math.abs(A[i][j])>off){off=Math.abs(A[i][j]);p=i;q=j;}}
+    if(off<1e-12)break;
+    let app=A[p][p],aqq=A[q][q],apq=A[p][q];
+    let phi=0.5*Math.atan2(2*apq,aqq-app),c=Math.cos(phi),s=Math.sin(phi);
+    for(let k=0;k<n;k++){let akp=A[k][p],akq=A[k][q];A[k][p]=c*akp-s*akq;A[k][q]=s*akp+c*akq;}
+    for(let k=0;k<n;k++){let apk=A[p][k],aqk=A[q][k];A[p][k]=c*apk-s*aqk;A[q][k]=s*apk+c*aqk;}
+    for(let k=0;k<n;k++){let vkp=V[k][p],vkq=V[k][q];V[k][p]=c*vkp-s*vkq;V[k][q]=s*vkp+c*vkq;}
+  }
+  let vals=[];for(let i=0;i<n;i++)vals.push(A[i][i]);
+  return {values:vals,vectors:V};
+}
+
+/* ---------- 协方差（按时间 T） ---------- */
+function covOf(X){let C=X.length,T=X[0].length,S=M.zeros(C,C);
+  for(let i=0;i<C;i++)for(let j=0;j<C;j++){let s=0;for(let t=0;t<T;t++)s+=X[i][t]*X[j][t];S[i][j]=s/T;}return S;}
+/* 协方差（按迹归一化，用于实验台） */
+function covTrace(X){let C=X.length,T=X[0].length,S=M.zeros(C,C);
+  for(let i=0;i<C;i++)for(let j=0;j<C;j++){let s=0;for(let t=0;t<T;t++)s+=X[i][t]*X[j][t];S[i][j]=s;}
+  let tr=0;for(let i=0;i<C;i++)tr+=S[i][i];if(tr>0)for(let i=0;i<C;i++)for(let j=0;j<C;j++)S[i][j]/=tr;return S;}
+
+/* ---------- 广义特征分解（白化 + P R1 Pᵀ） ---------- */
+function solveCSP(R1,R2){
+  let C=R1.length,Rc=[];
+  for(let i=0;i<C;i++){Rc.push(new Float64Array(C));for(let j=0;j<C;j++)Rc[i][j]=R1[i][j]+R2[i][j];}
+  let {values:d,vectors:U}=jacobiEigen(Rc);
+  let P=M.zeros(C,C);
+  for(let i=0;i<C;i++){let inv=1/Math.sqrt(Math.max(d[i],1e-12));for(let j=0;j<C;j++)P[i][j]=inv*U[j][i];}
+  let S1=M.mul(M.mul(P,R1),M.T(P));
+  let {values:psi,vectors:Bg}=jacobiEigen(S1);
+  let W=M.zeros(C,C);
+  for(let i=0;i<C;i++)for(let j=0;j<C;j++){let s=0;for(let k=0;k<C;k++)s+=Bg[k][i]*P[j][k];W[i][j]=s;}
+  let idx=psi.map((v,i)=>i).sort((a,b)=>psi[b]-psi[a]);
+  return {W:idx.map(i=>Array.from(W[i])),eig:idx.map(i=>psi[i])};
+}
+
+function variance(z){let m=0;for(let t=0;t<z.length;t++)m+=z[t];m/=z.length;let v=0;for(let t=0;t<z.length;t++)v+=(z[t]-m)**2;return v/z.length;}
+
+/* ---------- 实验台：合成两类运动想象 EEG ---------- */
+function makeMixing(C){let A=M.zeros(C,C);for(let i=0;i<C;i++)for(let j=0;j<C;j++)A[i][j]=gauss();return A;}
+function genTrial(C,mix,cls,noise,T=200){
+  let strong=cls===0?0:1,weak=cls===0?1:0;
+  let src=M.zeros(C,T);
+  for(let t=0;t<T;t++)for(let s=0;s<C;s++){
+    let amp = s===strong?1.9 : (s===weak?0.45:0.8);
+    let f=0.15+0.05*s;
+    src[s][t]=amp*Math.sin(2*Math.PI*f*t+s)*(0.6+0.8*RNG());
+  }
+  let X=M.mul(mix,src);
+  for(let i=0;i<C;i++)for(let t=0;t<T;t++)X[i][t]+=noise*gauss();
+  return X;
+}
+function extractFeat(X,filters){
+  return filters.map(w=>{
+    let T=X[0].length,y=new Float64Array(T);
+    for(let t=0;t<T;t++){let s=0;for(let i=0;i<X.length;i++)s+=w[i]*X[i][t];y[t]=s;}
+    let mean=0;for(let t=0;t<T;t++)mean+=y[t];mean/=T;
+    let v=0;for(let t=0;t<T;t++)v+=(y[t]-mean)**2;v/=T;
+    return Math.log(v+1e-9);
+  });
+}
+
+/* ---------- 实验台：分类与可分性 ---------- */
+function meanVec(arr){let d=arr[0].length,m=new Float64Array(d);arr.forEach(x=>x.forEach((v,i)=>m[i]+=v));return m.map(v=>v/arr.length);}
+function fisherRatio(A,B){
+  let mA=meanVec(A),mB=meanVec(B),d=mA.length,num=0,den=0;
+  for(let i=0;i<d;i++){num+=(mA[i]-mB[i])**2;let vA=0,vB=0;A.forEach(x=>vA+=(x[i]-mA[i])**2);B.forEach(x=>vB+=(x[i]-mB[i])**2);den+=(vA/A.length+vB/B.length);}
+  return num/(den+1e-9);
+}
+function loocvLDA(A,B){
+  let all=A.map(x=>[x,0]).concat(B.map(x=>[x,1])),correct=0;
+  for(let k=0;k<all.length;k++){
+    let trainA=[],trainB=[];
+    all.forEach((it,i)=>{if(i===k)return;(it[1]===0?trainA:trainB).push(it[0]);});
+    let mA=meanVec(trainA),mB=meanVec(trainB),d=mA.length;
+    let vA=new Float64Array(d),vB=new Float64Array(d);
+    trainA.forEach(x=>x.forEach((v,i)=>vA[i]+=(v-mA[i])**2));trainB.forEach(x=>x.forEach((v,i)=>vB[i]+=(v-mB[i])**2));
+    let sv=new Float64Array(d);for(let i=0;i<d;i++)sv[i]=(vA[i]+vB[i])/(trainA.length+trainB.length-2)+1e-6;
+    let x=all[k][0],dA=0,dB=0;for(let i=0;i<d;i++){dA+=(x[i]-mA[i])**2/sv[i];dB+=(x[i]-mB[i])**2/sv[i];}
+    if((dA<dB?0:1)===all[k][1])correct++;
+  }
+  return correct/all.length;
+}
+
+/* ---------- 画布通用 ---------- */
+function cssvar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function setupCanvas(cv,h){
+  let dpr=window.devicePixelRatio||1;
+  let w=cv.clientWidth||cv.parentElement.clientWidth;
+  cv.width=w*dpr;cv.height=h*dpr;
+  let ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,w,h};
+}
+/* 发散色：v∈[-1,1]，0→纸白，+→红，−→蓝 */
+function heatColor(v){
+  v=Math.max(-1,Math.min(1,v));
+  let w={r:244,g:243,b:239};
+  let a=v>=0?{r:184,g:57,b:43}:{r:47,g:93,b:134};
+  let t=Math.abs(v);
+  let r=Math.round(w.r+(a.r-w.r)*t),g=Math.round(w.g+(a.g-w.g)*t),b=Math.round(w.b+(a.b-w.b)*t);
+  return `rgb(${r},${g},${b})`;
+}
+
+/* 协方差画布热力图 */
+function drawHeat(cv,Mat){
+  const {ctx,w,h}=setupCanvas(cv,parseInt(cv.getAttribute('height')));ctx.clearRect(0,0,w,h);
+  let n=Mat.length,mx=1e-9;for(let i=0;i<n;i++)for(let j=0;j<n;j++)mx=Math.max(mx,Math.abs(Mat[i][j]));
+  let sz=Math.min(w,h)-10,ox=(w-sz)/2,oy=(h-sz)/2,cell=sz/n;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    let v=mx>0?Mat[i][j]/mx:0;
+    ctx.fillStyle=heatColor(v);ctx.fillRect(ox+j*cell,oy+i*cell,cell-0.5,cell-0.5);
+  }
+  ctx.strokeStyle=cssvar('--line-2');ctx.lineWidth=1;ctx.strokeRect(ox,oy,sz,sz);
+}
+/* 多通道信号 */
+function drawSignals(cv,X,colorFn){
+  const {ctx,w,h}=setupCanvas(cv,parseInt(cv.getAttribute('height')));ctx.clearRect(0,0,w,h);
+  let n=X.length,T=X[0].length,pad=8,rowH=(h-pad*2)/n;
+  for(let i=0;i<n;i++){
+    let base=pad+rowH*i+rowH/2,mx=1e-6;for(let t=0;t<T;t++)mx=Math.max(mx,Math.abs(X[i][t]));
+    ctx.beginPath();ctx.strokeStyle=colorFn(i,n);ctx.lineWidth=1.2;
+    for(let t=0;t<T;t++){let x=pad+(w-pad*2)*t/(T-1),y=base-(X[i][t]/mx)*rowH*0.42;t===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();
+  }
+}
+/* 特征值谱 */
+function drawEig(cv,eig,m){
+  const {ctx,w,h}=setupCanvas(cv,parseInt(cv.getAttribute('height')));ctx.clearRect(0,0,w,h);
+  let n=eig.length,pad=24,gap=(w-pad*2)/n,bw=gap*0.62;
+  ctx.strokeStyle=cssvar('--line-2');ctx.beginPath();ctx.moveTo(pad,h-22);ctx.lineTo(w-pad/2,h-22);ctx.stroke();
+  for(let i=0;i<n;i++){
+    let x=pad+gap*i+gap*0.19,bh=(h-44)*eig[i],sel=i<m||i>=n-m;
+    ctx.fillStyle=sel?(i<m?cssvar('--c1'):cssvar('--c2')):cssvar('--ink-3');
+    ctx.fillRect(x,h-22-bh,bw,bh);
+  }
+  ctx.fillStyle=cssvar('--ink-3');ctx.font='10px '+cssvar('--mono');
+  ctx.fillText('λ→1',pad,12);ctx.textAlign='right';ctx.fillText('λ→0',w-pad/2,12);ctx.textAlign='left';
+}
+/* 头皮拓扑权重 */
+function drawTopo(cv,w_filter){
+  const {ctx,w,h}=setupCanvas(cv,parseInt(cv.getAttribute('height')));ctx.clearRect(0,0,w,h);
+  let cx=w/2,cy=h/2,R=Math.min(w,h)/2-16;
+  ctx.strokeStyle=cssvar('--line-2');ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(cx,cy,R,0,2*Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-8,cy-R);ctx.lineTo(cx,cy-R-9);ctx.lineTo(cx+8,cy-R);ctx.stroke();
+  let n=w_filter.length,mx=1e-9;for(let i=0;i<n;i++)mx=Math.max(mx,Math.abs(w_filter[i]));
+  for(let i=0;i<n;i++){
+    let ang=-Math.PI/2+2*Math.PI*i/n,rr=R*0.62,x=cx+rr*Math.cos(ang),y=cy+rr*Math.sin(ang),v=w_filter[i]/mx,rad=6+Math.abs(v)*13;
+    ctx.beginPath();ctx.arc(x,y,rad,0,2*Math.PI);ctx.fillStyle=heatColor(v);ctx.globalAlpha=.9;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle=cssvar('--ink-3');ctx.font='9px '+cssvar('--mono');ctx.textAlign='center';ctx.fillText('C'+(i+1),x,y+rad+9);ctx.textAlign='left';
+  }
+}
+/* 特征散点 + LDA 边界 */
+function drawScatter(cv,featA,featB){
+  const {ctx,w,h}=setupCanvas(cv,parseInt(cv.getAttribute('height')));ctx.clearRect(0,0,w,h);
+  let d=featA[0].length,ax=0,ay=d-1,all=featA.concat(featB);
+  let xs=all.map(f=>f[ax]),ys=all.map(f=>f[ay]);
+  let xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys),pad=32;
+  const px=v=>pad+(w-pad*1.4-pad)*(v-xmin)/(xmax-xmin+1e-9);
+  const py=v=>h-pad-(h-pad*1.9)*(v-ymin)/(ymax-ymin+1e-9);
+  ctx.strokeStyle=cssvar('--line');ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad,h-pad);ctx.lineTo(w-pad*0.4,h-pad);ctx.moveTo(pad,h-pad);ctx.lineTo(pad,pad*0.7);ctx.stroke();
+  ctx.fillStyle=cssvar('--ink-3');ctx.font='10px '+cssvar('--mono');ctx.fillText('CSP #1 log-variance',pad+4,h-pad+14);
+  ctx.save();ctx.translate(11,h/2);ctx.rotate(-Math.PI/2);ctx.fillText('CSP #2m log-variance',0,0);ctx.restore();
+  let mA=meanVec(featA),mB=meanVec(featB),dirx=mB[ax]-mA[ax],diry=mB[ay]-mA[ay],midx=(mA[ax]+mB[ax])/2,midy=(mA[ay]+mB[ay])/2;
+  ctx.strokeStyle='rgba(143,138,128,.7)';ctx.setLineDash([5,4]);ctx.lineWidth=1.3;ctx.beginPath();
+  if(Math.abs(diry)>1e-6){let x1=xmin,y1=midy-dirx*(x1-midx)/diry,x2=xmax,y2=midy-dirx*(x2-midx)/diry;ctx.moveTo(px(x1),py(y1));ctx.lineTo(px(x2),py(y2));}
+  else{ctx.moveTo(px(midx),pad);ctx.lineTo(px(midx),h-pad);}
+  ctx.stroke();ctx.setLineDash([]);
+  const dot=(f,c)=>{ctx.beginPath();ctx.arc(px(f[ax]),py(f[ay]),3.5,0,2*Math.PI);ctx.fillStyle=c;ctx.globalAlpha=.78;ctx.fill();ctx.globalAlpha=1;};
+  featA.forEach(f=>dot(f,cssvar('--c1')));featB.forEach(f=>dot(f,cssvar('--c2')));
+}
+
+/* 暴露给各页面 */
+window.CSP={M,jacobiEigen,covOf,covTrace,solveCSP,variance,makeMixing,genTrial,extractFeat,
+  meanVec,fisherRatio,loocvLDA,heatColor,drawHeat,drawSignals,drawEig,drawTopo,drawScatter,setupCanvas,cssvar,mulberry32,gauss};
+})();
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script>
+const {M,genTrial,makeMixing,covTrace,solveCSP,extractFeat,loocvLDA,fisherRatio,meanVec,
+  drawSignals,drawHeat,drawEig,drawTopo,drawScatter,cssvar,mulberry32}=window.CSP;
+let RNG=mulberry32(20260723);
+
+const S={C:8,m:2,noise:0.45,trials:40};
+let DATA=null;
+function runCSP(){
+  RNG=mulberry32(20260723+Math.floor(S.noise*100)+S.C*7+S.trials);
+  const {C,noise,trials}=S;
+  let mix=makeMixing(C),trialsA=[],trialsB=[];
+  for(let i=0;i<trials;i++){trialsA.push(genTrial(C,mix,0,noise));trialsB.push(genTrial(C,mix,1,noise));}
+  let covA=M.zeros(C,C),covB=M.zeros(C,C);
+  trialsA.forEach(X=>{covA=M.add(covA,covTrace(X));});trialsB.forEach(X=>{covB=M.add(covB,covTrace(X));});
+  covA=M.scale(covA,1/trials);covB=M.scale(covB,1/trials);
+  let csp=solveCSP(covA,covB);
+  let m=S.m,total=csp.W.length,sel=[];
+  for(let i=0;i<m;i++)sel.push(csp.W[i]);for(let i=0;i<m;i++)sel.push(csp.W[total-1-i]);
+  let featA=trialsA.map(X=>extractFeat(X,sel)),featB=trialsB.map(X=>extractFeat(X,sel));
+  let acc=loocvLDA(featA,featB),fisher=fisherRatio(featA,featB);
+  DATA={C,mix,trialsA,trialsB,covA,covB,csp,sel,featA,featB,acc,fisher,exampleRaw:trialsA[0]};
+  drawAll();
+}
+function drawAll(){
+  if(!DATA)return;
+  drawSignals(document.getElementById('rawCanvas'),DATA.exampleRaw,(i,n)=>`rgba(47,93,134,${0.35+0.5*(1-i/(n-1))})`);
+  let filt=DATA.sel.map(w=>{let T=DATA.exampleRaw[0].length,y=new Float64Array(T);for(let t=0;t<T;t++){let s=0;for(let i=0;i<DATA.C;i++)s+=w[i]*DATA.exampleRaw[i][t];y[t]=s;}return y;});
+  drawSignals(document.getElementById('filtCanvas'),filt,(i,n)=>i<S.m?cssvar('--c1'):cssvar('--c2'));
+  drawHeat(document.getElementById('cov1Canvas'),DATA.covA);
+  drawHeat(document.getElementById('cov2Canvas'),DATA.covB);
+  drawEig(document.getElementById('eigCanvas'),DATA.csp.eig,S.m);
+  drawTopo(document.getElementById('topo1Canvas'),DATA.sel[0]);
+  drawTopo(document.getElementById('topo2Canvas'),DATA.sel[DATA.sel.length-1]);
+  drawScatter(document.getElementById('scatterCanvas'),DATA.featA,DATA.featB);
+  document.getElementById('mAcc').textContent=(DATA.acc*100).toFixed(1)+'%';
+  document.getElementById('mSep').textContent=DATA.fisher.toFixed(2);
+  document.getElementById('mEig').textContent=DATA.csp.eig[0].toFixed(2)+' / '+DATA.csp.eig[DATA.csp.eig.length-1].toFixed(2);
+}
+
+/* ---------- Python 代码 ---------- */
+const CODE={
+  numpy:{fn:'csp_numpy.py',src:`import numpy as np
+from scipy.linalg import eigh
+
+def cov_normalized(X):
+    """归一化空间协方差： X 形状 (n_channels, n_times)"""
+    C = X @ X.T
+    return C / np.trace(C)          # 按迹归一化，消除幅度差异
+
+def fit_csp(epochs_A, epochs_B, n_pairs=2):
+    C1 = np.mean([cov_normalized(X) for X in epochs_A], axis=0)
+    C2 = np.mean([cov_normalized(X) for X in epochs_B], axis=0)
+    # 广义特征值分解：C1 w = λ (C1 + C2) w
+    eigvals, eigvecs = eigh(C1, C1 + C2)
+    order = np.argsort(eigvals)[::-1]
+    eigvals, eigvecs = eigvals[order], eigvecs[:, order]
+    idx = np.concatenate([np.arange(n_pairs), np.arange(-n_pairs, 0)])
+    W = eigvecs[:, idx].T          # (2*n_pairs, n_channels)
+    return W, eigvals
+
+def apply_csp(X, W):
+    Z = W @ X
+    var = np.var(Z, axis=1)
+    return np.log(var / var.sum())   # 归一化对数方差特征
+
+# 手写白化版本（等价于 eigh(C1, C1+C2)）
+def fit_csp_manual(C1, C2, n_pairs=2):
+    Cc = C1 + C2
+    d, U = np.linalg.eigh(Cc)
+    P = np.diag(d ** -0.5) @ U.T
+    S1 = P @ C1 @ P.T
+    psi, B = np.linalg.eigh(S1)
+    order = np.argsort(psi)[::-1]
+    W = (B[:, order].T) @ P
+    return W, psi[order]`},
+  mne:{fn:'csp_mne_pipeline.py',src:`import numpy as np
+from mne.io import concatenate_raws, read_raw_edf
+from mne import Epochs, pick_types, events_from_annotations
+from mne.datasets import eegbci
+from mne.decoding import CSP
+from sklearn.pipeline import Pipeline
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.model_selection import cross_val_score, ShuffleSplit
+
+subject, runs = 1, [4, 8, 12]
+files = eegbci.load_data(subject, runs)
+raw = concatenate_raws([read_raw_edf(f, preload=True) for f in files])
+eegbci.standardize(raw)
+raw.filter(7., 30., fir_design='firwin')   # μ/β 频段带通
+
+events, _ = events_from_annotations(raw, event_id=dict(T1=0, T2=1))
+picks = pick_types(raw.info, eeg=True, exclude='bads')
+epochs = Epochs(raw, events, dict(left=0, right=1),
+                tmin=1., tmax=2., picks=picks, baseline=None, preload=True)
+X = epochs.get_data(); y = epochs.events[:, -1]
+
+csp = CSP(n_components=4, reg=None, log=True, norm_trace=False)
+clf = Pipeline([('CSP', csp), ('LDA', LinearDiscriminantAnalysis())])
+cv = ShuffleSplit(10, test_size=0.2, random_state=42)
+scores = cross_val_score(clf, X, y, cv=cv)
+print(f'CSP+LDA 准确率: {np.mean(scores):.3f}')
+
+csp.fit(X, y)
+csp.plot_patterns(epochs.info, ch_type='eeg', units='a.u.', size=1.5)`},
+  feat:{fn:'features_and_lda.py',src:`import numpy as np
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.model_selection import LeaveOneOut
+
+def csp_features(epochs, W):
+    feats = []
+    for X in epochs:
+        Z = W @ X
+        var = np.var(Z, axis=1); var /= var.sum()
+        feats.append(np.log(var))
+    return np.array(feats)
+
+W, eigvals = fit_csp(epochs_A, epochs_B, n_pairs=2)
+FA = csp_features(epochs_A, W); FB = csp_features(epochs_B, W)
+Xf = np.vstack([FA, FB]); yf = np.r_[np.zeros(len(FA)), np.ones(len(FB))]
+
+clf = LinearDiscriminantAnalysis(); correct = 0
+for tr, te in LeaveOneOut().split(Xf):
+    clf.fit(Xf[tr], yf[tr]); correct += (clf.predict(Xf[te]) == yf[te]).sum()
+acc = correct / len(yf)
+print(f'留一交叉验证准确率: {acc:.3f}')
+
+def fisher_ratio(A, B):
+    mA, mB = A.mean(0), B.mean(0)
+    return np.sum((mA - mB)**2) / (A.var(0).sum() + B.var(0).sum())
+print(f'Fisher 判别比: {fisher_ratio(FA, FB):.3f}')`}
+};
+function showCode(tab){
+  document.querySelectorAll('.code-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  document.getElementById('codeFn').textContent=CODE[tab].fn;
+  let el=document.getElementById('codeBlock');el.textContent=CODE[tab].src;el.className='language-python';
+  if(window.Prism)Prism.highlightElement(el);
+}
+
+/* ---------- 控件 ---------- */
+function bindSeg(id,key,disp,cb){
+  document.getElementById(id).addEventListener('click',e=>{
+    if(e.target.tagName!=='BUTTON')return;
+    document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.remove('on'));
+    e.target.classList.add('on');S[key]=+e.target.dataset.v;document.getElementById(disp).textContent=e.target.dataset.v;cb&&cb();
+  });
+}
+bindSeg('segCh','C','vCh',()=>runCSP());
+bindSeg('segM','m','vM',()=>runCSP());
+document.getElementById('rngNoise').addEventListener('input',e=>{S.noise=+e.target.value;document.getElementById('vNoise').textContent=(+e.target.value).toFixed(2);});
+document.getElementById('rngNoise').addEventListener('change',()=>runCSP());
+document.getElementById('rngTrials').addEventListener('input',e=>{S.trials=+e.target.value;document.getElementById('vTrials').textContent=e.target.value;});
+document.getElementById('rngTrials').addEventListener('change',()=>runCSP());
+document.getElementById('regenBtn').addEventListener('click',()=>{RNG=mulberry32(Math.floor(Math.random()*1e9));runCSP();});
+document.querySelectorAll('.code-tabs button').forEach(b=>b.addEventListener('click',()=>showCode(b.dataset.tab)));
+document.getElementById('copyBtn').addEventListener('click',function(){navigator.clipboard.writeText(document.getElementById('codeBlock').textContent);this.textContent='已复制 ✓';setTimeout(()=>this.textContent='复制代码',1500);});
+
+window.addEventListener('resize',drawAll);
+window.addEventListener('DOMContentLoaded',()=>{runCSP();showCode('numpy');});
+</script>
+</body>
+</html>
